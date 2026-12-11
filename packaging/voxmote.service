@@ -1,0 +1,14 @@
+[Unit]
+Description=VoxMote — Google Voice Remote (ATVV) Virtual Mic & Niri Deck Daemon
+After=graphical-session.target pipewire-pulse.service bluetooth.target
+Wants=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/voxmote
+Restart=on-failure
+RestartSec=2
+Environment=RUST_LOG=voxmote=info,warn
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,24 @@
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk
+
+# Temporary files & logs
+*.tmp
+*.bak
+*.swp
+*.swo
+*.log
+*~
+
+# Local backups & runtime artifacts
+backups/
+*.wav
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.direnv/
+.env
+.env.*

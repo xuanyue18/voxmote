@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxMote</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部极简栏 -->
+    <header class="topbar" aria-label="顶部状态与方案切换">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="2.5" width="10" height="19" rx="5"></rect>
+              <circle cx="12" cy="8" r="2.1" fill="currentColor" stroke="none"></circle>
+              <circle cx="10.2" cy="13.5" r="0.9" fill="currentColor" stroke="none"></circle>
+              <circle cx="13.8" cy="13.5" r="0.9" fill="currentColor" stroke="none"></circle>
+              <path d="M10.5 17h3"></path>
+            </svg>
+          </span>
+          <span class="brand-name">VoxMote</span>
+          <span class="status-dot" id="conn-dot" aria-label="遥控器连接状态" title="正在检测连接…"></span>
+        </div>
+
+        <div class="battery-pill is-hidden" id="battery-pill" title="遥控器电量">
+          <span class="battery-glyph" aria-hidden="true">
+            <span class="battery-shell">
+              <span class="battery-fill" id="battery-fill"></span>
+            </span>
+            <span class="battery-cap"></span>
+          </span>
+          <span id="battery-text">--%</span>
+        </div>
+
+        <button
+          type="button"
+          class="neu-icon-btn bt-trigger"
+          id="btn-open-bt"
+          aria-label="蓝牙配对与连接"
+          title="蓝牙配对与连接"
+        >
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 6.5l11 11L12 22V2l5.5 4.5-11 11"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <nav class="profile-switcher" id="profile-switcher" aria-label="Niri 应用方案"></nav>
+        <button
+          type="button"
+          class="neu-icon-btn neu-icon-btn--sm"
+          id="btn-edit-profile"
+          aria-label="编辑当前方案规则"
+          title="编辑当前方案规则"
+        >
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="neu-icon-btn neu-icon-btn--sm"
+          id="btn-add-profile"
+          aria-label="新建方案"
+          title="新建方案"
+        >
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主体双栏：左 5 栏 1:1 G9N9N 遥控器，右 7 栏 2 张软卡 -->
+    <main class="workspace">
+      <!-- 左栏：1:1 Google Chromecast G9N9N 新拟物实体模型 -->
+      <section class="remote-stage" aria-label="Google Chromecast G9N9N 遥控器">
+        <div class="g9n9n-assembly">
+          <!-- 独立外阴影底层，保证侧边物理摇杆紧贴边缘且不被机身阴影压暗 -->
+          <div class="g9n9n-body-shadow" aria-hidden="true"></div>
+
+          <!-- 右侧边紧贴机身的立体物理音量摇杆 -->
+          <div class="g9n9n-side-rocker" role="group" aria-label="侧边音量摇杆">
+            <button
+              type="button"
+              class="rkey side-btn side-up"
+              data-btn="vol_up"
+              aria-label="音量 +"
+              title="音量 +"
+            >
+              <span class="side-ridge" aria-hidden="true"></span>
+              <span class="side-glyph" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M6 2.5v7M2.5 6h7"></path>
+                </svg>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="rkey side-btn side-down"
+              data-btn="vol_down"
+              aria-label="音量 -"
+              title="音量 -"
+            >
+              <span class="side-ridge" aria-hidden="true"></span>
+              <span class="side-glyph" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M2.5 6h7"></path>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <!-- 鹅卵石胶囊机身 -->
+          <div class="g9n9n-body">
+            <!-- 顶部针孔麦克风 -->
+            <div class="g9n9n-mic-pinhole" title="麦克风拾音孔" aria-hidden="true"></div>
+
+            <!-- 顶部大圆形方向盘 (D-Pad) + 中央凸起 OK 键 -->
+            <div class="g9n9n-dpad" role="group" aria-label="方向盘">
+              <button
+                type="button"
+                class="rkey dpad-dir dpad-up"
+                data-btn="dpad_up"
+                aria-label="方向上"
+                title="方向上"
+              >
+                <span class="dpad-pip" aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                class="rkey dpad-dir dpad-right"
+                data-btn="dpad_right"
+                aria-label="方向右"
+                title="方向右"
+              >
+                <span class="dpad-pip" aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                class="rkey dpad-dir dpad-down"
+                data-btn="dpad_down"
+                aria-label="方向下"
+                title="方向下"
+              >
+                <span class="dpad-pip" aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                class="rkey dpad-dir dpad-left"
+                data-btn="dpad_left"
+                aria-label="方向左"
+                title="方向左"
+              >
+                <span class="dpad-pip" aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                class="rkey dpad-ok"
+                data-btn="dpad_center"
+                aria-label="确认 (OK)"
+                title="确认 (OK)"
+              >
+                <span class="ok-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <!-- 中上 2×2 圆形按键区 -->
+            <div class="g9n9n-grid-2x2">
+              <button
+                type="button"
+                class="rkey round-key"
+                data-btn="back"
+                aria-label="返回"
+                title="返回"
+              >
+                <svg class="key-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 12H5"></path>
+                  <path d="M11 6l-6 6 6 6"></path>
+                </svg>
+              </button>
+
+              <!-- 真机标志性深石墨磨砂 Google Assistant 语音键 -->
+              <button
+                type="button"
+                class="rkey round-key round-key--voice"
+                data-btn="voice"
+                aria-label="语音键"
+                title="语音键 (Google Assistant)"
+              >
+                <svg class="key-svg key-svg--voice" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="8" cy="10.2" r="3.5" fill="#4285f4"></circle>
+                  <circle cx="15.6" cy="7.6" r="1.75" fill="#ea4335"></circle>
+                  <circle cx="15.3" cy="14.1" r="2.25" fill="#fbbc05"></circle>
+                  <circle cx="19.9" cy="10.3" r="1.15" fill="#34a853"></circle>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="rkey round-key"
+                data-btn="home"
+                aria-label="主页"
+                title="主页"
+              >
+                <svg class="key-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 10.5L12 4l8 6.5"></path>
+                  <path d="M6.5 9.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.5"></path>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="rkey round-key"
+                data-btn="mute"
+                aria-label="静音"
+                title="静音"
+              >
+                <svg class="key-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+                  <path d="M21 9l-6 6"></path>
+                  <path d="M15 9l6 6"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 中部双药丸 App 键 -->
+            <div class="g9n9n-app-row">
+              <button
+                type="button"
+                class="rkey pill-key pill-key--youtube"
+                data-btn="youtube"
+                aria-label="YouTube"
+                title="YouTube"
+              >
+                <svg class="pill-svg pill-svg--yt" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2.5" y="5.5" width="19" height="13" rx="4.2" fill="#e5484d"></rect>
+                  <path d="M10.2 9.1l5.1 2.9-5.1 2.9V9.1z" fill="#f4f6fa"></path>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="rkey pill-key pill-key--netflix"
+                data-btn="netflix"
+                aria-label="Netflix"
+                title="Netflix"
+              >
+                <svg class="pill-svg pill-svg--nf" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7.2 18.5V5.5h2.6l4.4 8.2V5.5h2.6v13h-2.5l-4.5-8.4v8.4H7.2z" fill="#d92d20"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 底部 2 颗圆形按键 -->
+            <div class="g9n9n-bottom-row">
+              <button
+                type="button"
+                class="rkey round-key round-key--sm round-key--power"
+                data-btn="power"
+                aria-label="电源"
+                title="电源"
+              >
+                <svg class="key-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 3.5v7.5"></path>
+                  <path d="M7.4 6.6a7 7 0 1 0 9.2 0"></path>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="rkey round-key round-key--sm"
+                data-btn="input"
+                aria-label="信号源"
+                title="信号源"
+              >
+                <svg class="key-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"></rect>
+                  <path d="M3.5 12h9.5"></path>
+                  <path d="M10 9l3 3-3 3"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 底部 LED 状态小灯 -->
+            <div class="g9n9n-led" id="remote-led" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- 悬停 / 选中按键的中文功能轻提示 -->
+        <div class="remote-hover-hint" id="remote-hover-hint" aria-live="polite">
+          <span class="remote-hover-name" id="remote-hover-name">语音键</span>
+          <span class="remote-hover-sep" aria-hidden="true">·</span>
+          <span class="remote-hover-desc" id="remote-hover-desc">短按：语音输入</span>
+        </div>
+      </section>
+
+      <!-- 右栏：极简双软卡 -->
+      <section class="control-stack">
+        <!-- 卡片 1：当前选中按键配置 / 方案规则编辑 -->
+        <article class="soft-card" id="card-binding">
+          <!-- 按键编辑视图 -->
+          <div id="view-button-editor">
+            <div class="card-head">
+              <div class="card-title-group">
+                <span class="title-badge title-badge--key" id="selected-btn-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+                <h2 class="card-title" id="selected-btn-title">语音键</h2>
+                <span class="save-badge" id="save-badge" aria-live="polite"></span>
+              </div>
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="neu-btn neu-btn--sm"
+                  id="btn-open-ref"
+                  title="打开快捷键、Niri 动作与模板速查对照表"
+                >
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  </svg>
+                  <span>对照表</span>
+                </button>
+                <button type="button" class="neu-btn neu-btn--sm" id="btn-capture-key">捕获键码</button>
+                <button type="button" class="neu-btn neu-btn--sm neu-btn--primary" id="btn-test-key">
+                  <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M5 3.6l7.2 4.4L5 12.4V3.6z"></path>
+                  </svg>
+                  <span>测试</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="capture-banner is-hidden" id="capture-banner" role="status">
+              <span class="pulse-dot"></span>
+              <span id="capture-banner-text">请按下遥控器上的实体按键…</span>
+            </div>
+
+            <div class="binding-form">
+              <!-- 短按 -->
+              <div class="binding-row" data-slot="short">
+                <label class="field-label" for="short-type">短按</label>
+                <div class="binding-controls">
+                  <select class="neu-select" id="short-type" aria-label="短按动作类型">
+                    <option value="shortcut">快捷键</option>
+                    <option value="niri">Niri 动作</option>
+                    <option value="macro">宏序列</option>
+                    <option value="shell">Shell 命令</option>
+                    <option value="voice_input">语音输入</option>
+                    <option value="none">禁用</option>
+                  </select>
+                  <div class="value-field" id="short-text-wrap">
+                    <input
+                      type="text"
+                      class="neu-input"
+                      id="short-value"
+                      placeholder="例如 Ctrl+C 或点右侧「录键」"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                    <button
+                      type="button"
+                      class="neu-btn neu-btn--sm record-key-btn"
+                      id="short-record-btn"
+                      data-record-slot="short"
+                      title="点击后直接按键盘录入快捷键（Esc 取消）"
+                    >
+                      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+                        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path>
+                      </svg>
+                      <span class="record-label">录键</span>
+                    </button>
+                  </div>
+                  <div class="niri-field is-hidden" id="short-niri-wrap">
+                    <select class="neu-select niri-preset-select" id="short-niri-preset" aria-label="短按常用 Niri 动作"></select>
+                    <input
+                      type="text"
+                      class="neu-input niri-cmd-input"
+                      id="short-niri-cmd"
+                      placeholder="自定义动作名"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                  <select class="neu-select is-hidden" id="short-voice-mode" aria-label="短按语音模式">
+                    <option value="">跟随全局</option>
+                    <option value="hold">按住说话</option>
+                    <option value="toggle">点击切换</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 长按 -->
+              <div class="binding-row" data-slot="long">
+                <label class="field-label" for="long-type">长按</label>
+                <div class="binding-controls">
+                  <select class="neu-select" id="long-type" aria-label="长按动作类型">
+                    <option value="none">禁用</option>
+                    <option value="shortcut">快捷键</option>
+                    <option value="niri">Niri 动作</option>
+                    <option value="macro">宏序列</option>
+                    <option value="shell">Shell 命令</option>
+                    <option value="voice_input">语音输入</option>
+                  </select>
+                  <div class="value-field" id="long-text-wrap">
+                    <input
+                      type="text"
+                      class="neu-input"
+                      id="long-value"
+                      placeholder="例如 Ctrl+V 或点右侧「录键」"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                    <button
+                      type="button"
+                      class="neu-btn neu-btn--sm record-key-btn"
+                      id="long-record-btn"
+                      data-record-slot="long"
+                      title="点击后直接按键盘录入快捷键（Esc 取消）"
+                    >
+                      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+                        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path>
+                      </svg>
+                      <span class="record-label">录键</span>
+                    </button>
+                  </div>
+                  <div class="niri-field is-hidden" id="long-niri-wrap">
+                    <select class="neu-select niri-preset-select" id="long-niri-preset" aria-label="长按常用 Niri 动作"></select>
+                    <input
+                      type="text"
+                      class="neu-input niri-cmd-input"
+                      id="long-niri-cmd"
+                      placeholder="自定义动作名"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                  <select class="neu-select is-hidden" id="long-voice-mode" aria-label="长按语音模式">
+                    <option value="">跟随全局</option>
+                    <option value="hold">按住说话</option>
+                    <option value="toggle">点击切换</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-foot" id="keycode-meta"></div>
+          </div>
+
+          <!-- Profile 规则编辑视图（点击顶部方案设置或 + 时切换） -->
+          <div id="view-profile-editor" class="is-hidden">
+            <div class="card-head">
+              <div class="card-title-group">
+                <span class="title-badge title-badge--key" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16M4 12h10M4 17h13"></path>
+                  </svg>
+                </span>
+                <h2 class="card-title" id="profile-editor-title">方案规则</h2>
+              </div>
+              <button type="button" class="neu-btn neu-btn--sm" id="btn-close-profile-editor">返回</button>
+            </div>
+
+            <div class="binding-form">
+              <div class="binding-row">
+                <label class="field-label" for="pf-name">方案名称</label>
+                <input type="text" class="neu-input" id="pf-name" placeholder="例如 剪辑 / 游戏" autocomplete="off" />
+              </div>
+
+              <div class="binding-row" id="pf-patterns-row">
+                <label class="field-label" for="pf-patterns">Niri app_id 匹配（逗号分隔）</label>
+                <input
+                  type="text"
+                  class="neu-input"
+                  id="pf-patterns"
+                  placeholder="例如 kitty, ghostty, ^code, orca"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+
+            <div class="profile-editor-foot">
+              <button
+                type="button"
+                class="neu-btn neu-btn--sm"
+                id="btn-reset-defaults"
+                title="将三套默认方案恢复为推荐预设（保留蓝牙、语音、键码重绑与自定义方案）"
+              >恢复推荐预设</button>
+              <button type="button" class="neu-btn neu-btn--sm neu-btn--danger is-hidden" id="btn-delete-profile">删除方案</button>
+              <div class="spacer"></div>
+              <button type="button" class="neu-btn neu-btn--sm neu-btn--primary" id="btn-save-profile">保存方案</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡片 2：语音输入 (WeTypeX) 精简控制卡 -->
+        <article class="soft-card" id="card-voice">
+          <div class="card-head card-head--tight">
+            <div class="card-title-group">
+              <span class="title-badge title-badge--voice" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                  <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+                  <path d="M12 17.5V21"></path>
+                </svg>
+              </span>
+              <h2 class="card-title">语音输入</h2>
+              <span class="status-dot" id="voice-ready-dot" title="WeTypeX 语音状态"></span>
+            </div>
+            <span class="save-badge" id="voice-badge" aria-live="polite"></span>
+          </div>
+
+          <div class="voice-controls">
+            <!-- 1. 绑定微信输入法麦克风 -->
+            <div class="control-line">
+              <span class="control-label">绑定微信输入法麦克风</span>
+              <button
+                type="button"
+                class="soft-toggle"
+                id="toggle-bind-mic"
+                role="switch"
+                aria-checked="false"
+                aria-label="绑定微信输入法麦克风"
+              >
+                <span class="soft-toggle-knob"></span>
+              </button>
+            </div>
+
+            <!-- 2. 触发模式 -->
+            <div class="control-line">
+              <span class="control-label">触发模式</span>
+              <div class="seg-toggle" role="radiogroup" aria-label="语音触发模式">
+                <button type="button" class="seg-btn is-active" data-voice-mode="hold" role="radio" aria-checked="true">
+                  按住说话
+                </button>
+                <button type="button" class="seg-btn" data-voice-mode="toggle" role="radio" aria-checked="false">
+                  点击切换
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. 麦克风增益 + 电平条 + 测麦 3s -->
+            <div class="gain-block">
+              <div class="gain-head">
+                <label class="control-label" for="voice-gain">麦克风增益</label>
+                <span class="gain-value" id="voice-gain-val">2.2×</span>
+              </div>
+
+              <div class="gain-slider-wrap">
+                <input
+                  type="range"
+                  class="neu-range"
+                  id="voice-gain"
+                  min="0.5"
+                  max="5.0"
+                  step="0.1"
+                  value="2.2"
+                  aria-label="麦克风增益"
+                />
+              </div>
+
+              <div class="mic-test-row">
+                <span class="level-mic-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                    <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+                    <path d="M12 17.5V21"></path>
+                  </svg>
+                </span>
+                <div class="level-track" aria-label="实时音频电平">
+                  <div class="level-fill" id="voice-level-fill"></div>
+                </div>
+                <button type="button" class="neu-btn neu-btn--sm neu-btn--primary" id="btn-test-mic">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                    <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+                    <path d="M12 17.5V21"></path>
+                  </svg>
+                  <span class="btn-label">测麦 3s</span>
+                </button>
+                <button type="button" class="neu-btn neu-btn--sm neu-btn--accent is-hidden" id="btn-play-test">播放</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- 蓝牙与连接管理浮层（平时隐藏，点击顶部蓝牙按钮弹出） -->
+  <div class="modal-backdrop is-hidden" id="bt-modal" role="dialog" aria-modal="true" aria-labelledby="bt-modal-title">
+    <div class="modal-card">
+      <div class="card-head card-head--tight">
+        <h2 class="card-title" id="bt-modal-title">蓝牙连接</h2>
+        <button type="button" class="neu-icon-btn neu-icon-btn--sm" id="btn-close-bt" aria-label="关闭">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 极简权限状态灯条 -->
+      <div class="perm-strip">
+        <div class="perm-dots" id="perm-dots"></div>
+        <button type="button" class="neu-icon-btn neu-icon-btn--xs" id="btn-refresh-diag" aria-label="刷新环境检测" title="刷新检测">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="neu-btn neu-btn--sm neu-btn--primary" id="btn-bt-scan">扫描 20s</button>
+        <button type="button" class="neu-btn neu-btn--sm" id="btn-bt-reconnect">重连</button>
+      </div>
+
+      <div class="bt-list" id="bt-device-list" aria-live="polite">
+        <div class="bt-empty">正在加载设备…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 按键与动作速查对照表浮层（平时完全隐藏，点击「对照表」弹出） -->
+  <div class="modal-backdrop is-hidden" id="ref-modal" role="dialog" aria-modal="true" aria-labelledby="ref-modal-title">
+    <div class="modal-card modal-card--wide">
+      <div class="card-head card-head--tight ref-head">
+        <div class="card-title-group">
+          <h2 class="card-title" id="ref-modal-title">按键速查对照表</h2>
+        </div>
+        <div class="ref-head-right">
+          <div class="ref-target-wrap">
+            <span class="ref-target-label">填入</span>
+            <div class="seg-toggle seg-toggle--sm" role="radiogroup" aria-label="对照表填入目标">
+              <button type="button" class="seg-btn is-active" data-ref-slot="short" role="radio" aria-checked="true">短按</button>
+              <button type="button" class="seg-btn" data-ref-slot="long" role="radio" aria-checked="false">长按</button>
+            </div>
+          </div>
+          <button type="button" class="neu-icon-btn neu-icon-btn--sm" id="btn-close-ref" aria-label="关闭对照表">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ref-tabs" id="ref-tabs" role="tablist" aria-label="对照表分类"></div>
+
+      <div class="ref-body" id="ref-body"></div>
+
+      <div class="ref-foot">点击任意一项即可直接填入当前选中按键并自动保存</div>
+    </div>
+  </div>
+
+  <!-- 极简轻提示 -->
+  <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
