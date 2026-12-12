@@ -70,10 +70,15 @@ async fn get_status(State(ctx): State<WebContext>) -> Json<Value> {
     let audio = ctx.state.audio.read().await.clone();
     let niri = ctx.state.niri.read().await.clone();
     let wetypex = inspect_status_cached(&ctx.state).await;
+    let uinput_ready = ctx.emitter.is_ready();
     let permissions = ctx
         .state
         .status_cache
-        .permissions_snapshot(Some(audio.virtual_mic_ready), Some(niri.connected))
+        .permissions_snapshot(
+            Some(audio.virtual_mic_ready),
+            Some(niri.connected),
+            Some(uinput_ready),
+        )
         .await;
     let capture_mode = *ctx.state.capture_mode.read().await;
     let bluetooth_scanning = *ctx.state.bluetooth_scanning.read().await;
@@ -88,7 +93,7 @@ async fn get_status(State(ctx): State<WebContext>) -> Json<Value> {
         "niri": niri,
         "wetypex": wetypex,
         "permissions": permissions,
-        "uinput_ready": ctx.emitter.is_ready(),
+        "uinput_ready": uinput_ready,
         "capture_mode": capture_mode,
         "bluetooth_scanning": bluetooth_scanning,
         "buttons": default_buttons(),
@@ -109,6 +114,9 @@ async fn refresh_diagnostics(
     body: Option<Json<RefreshReq>>,
 ) -> Json<Value> {
     let force = body.map(|b| b.force).unwrap_or(false);
+    if force && !ctx.emitter.is_ready() {
+        let _ = ctx.emitter.ensure_ready();
+    }
     let (mut permissions, _) = tokio::join!(
         ctx.state.status_cache.refresh_permissions(force),
         ctx.state.status_cache.refresh_wetypex(force)
@@ -118,6 +126,9 @@ async fn refresh_diagnostics(
     }
     if ctx.state.niri.read().await.connected {
         permissions.niri_ok = true;
+    }
+    if ctx.emitter.is_ready() {
+        permissions.uinput_rw = true;
     }
     let wetypex = inspect_status_cached(&ctx.state).await;
     ctx.state.emit(LiveEvent::StatusChanged);

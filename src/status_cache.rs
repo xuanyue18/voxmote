@@ -84,6 +84,7 @@ impl StatusCache {
         &self,
         pipewire_live: Option<bool>,
         niri_live: Option<bool>,
+        uinput_live: Option<bool>,
     ) -> PermissionCheck {
         let mut perms = self.permissions.read().await.snapshot();
         if let Some(true) = pipewire_live {
@@ -91,6 +92,11 @@ impl StatusCache {
         }
         if let Some(true) = niri_live {
             perms.niri_ok = true;
+        }
+        if let Some(ready) = uinput_live {
+            if ready {
+                perms.uinput_rw = true;
+            }
         }
         perms
     }
@@ -290,7 +296,7 @@ pub async fn probe_permissions_live() -> PermissionCheck {
         },
         async { bluer::Session::new().await.is_ok() },
         async {
-            tokio::process::Command::new("niri")
+            crate::niri::niri_command()
                 .args(["msg", "version"])
                 .output()
                 .await

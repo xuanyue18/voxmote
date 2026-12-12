@@ -477,26 +477,40 @@
   // ---------- Renderers ----------
   function renderTopbar() {
     const remote = state.status?.remote || {};
+    const uinputReady = state.status?.uinput_ready !== false;
     const dot = $('conn-dot');
     const led = $('remote-led');
     const battPill = $('battery-pill');
     const battText = $('battery-text');
     const btBtn = $('btn-open-bt');
 
-    dot.classList.remove('is-online', 'is-offline', 'is-streaming');
-    led.classList.remove('is-online', 'is-streaming');
+    dot.classList.remove('is-online', 'is-offline', 'is-streaming', 'is-partial');
+    led.classList.remove('is-online', 'is-streaming', 'is-partial');
+
+    const hasEvdev = Boolean(remote.evdev_path);
+    const errSuffix = remote.last_error ? `（${remote.last_error}）` : '';
 
     if (remote.streaming) {
       dot.classList.add('is-streaming');
       dot.title = '正在接收语音流';
       led.classList.add('is-streaming');
     } else if (remote.connected) {
-      dot.classList.add('is-online');
-      dot.title = remote.name ? `已连接 · ${remote.name}` : '已连接';
-      led.classList.add('is-online');
+      if (!uinputReady) {
+        dot.classList.add('is-partial');
+        dot.title = '遥控器已连接，但 /dev/uinput 虚拟键盘未就绪（按键暂无法输出）';
+        led.classList.add('is-partial');
+      } else {
+        dot.classList.add('is-online');
+        dot.title = remote.name ? `已连接 · ${remote.name}` : '已连接';
+        led.classList.add('is-online');
+      }
+    } else if (hasEvdev) {
+      dot.classList.add('is-partial');
+      dot.title = `${remote.state_label || '按键已连 · 等待 ATVV 语音通道重连'}${errSuffix}`;
+      led.classList.add('is-partial');
     } else {
       dot.classList.add('is-offline');
-      dot.title = '遥控器未连接';
+      dot.title = `${remote.state_label || '遥控器未连接'}${errSuffix}`;
     }
 
     if (remote.connected && typeof remote.battery_percent === 'number') {
@@ -1202,15 +1216,23 @@
   function renderVoiceCard() {
     const wetypex = state.status?.wetypex || {};
     const audio = state.status?.audio || {};
+    const remote = state.status?.remote || {};
     const voiceCfg = state.config?.voice || { mode: 'hold', audio_gain: 2.2 };
 
     const readyDot = $('voice-ready-dot');
     const ok = Boolean(audio.virtual_mic_ready && wetypex.installed);
     readyDot.classList.toggle('is-online', ok);
     readyDot.classList.toggle('is-offline', !ok);
-    readyDot.title = ok
-      ? `VoxMote Remote Mic 就绪 · WeTypeX (${wetypex.voice_state || 'ok'})`
-      : 'VoxMote Remote Mic 或 WeTypeX 未就绪';
+    if (ok) {
+      const atvvHint = remote.connected
+        ? 'ATVV 语音通道已就绪'
+        : remote.evdev_path
+          ? 'ATVV 语音通道重连中'
+          : '等待遥控器连接';
+      readyDot.title = `VoxMote Remote Mic 就绪 · WeTypeX (${wetypex.voice_state || 'ok'}) · ${atvvHint}`;
+    } else {
+      readyDot.title = 'VoxMote Remote Mic 或 WeTypeX 未就绪';
+    }
 
     const bindToggle = $('toggle-bind-mic');
     bindToggle.setAttribute('aria-checked', wetypex.bound_to_voxmote ? 'true' : 'false');
@@ -1233,21 +1255,29 @@
 
   function renderPermissionsStrip() {
     const perms = state.status?.permissions || {};
+    const uinputReady = state.status?.uinput_ready !== false;
+    const notes = Array.isArray(perms.notes) ? perms.notes : [];
     const items = [
-      { key: 'uinput_rw', label: 'uinput' },
-      { key: 'input_devices_readable', label: 'evdev' },
-      { key: 'pipewire_ok', label: 'PipeWire' },
-      { key: 'bluez_ok', label: 'BlueZ' },
-      { key: 'niri_ok', label: 'Niri' },
-      { key: 'wetypex_ok', label: 'WeTypeX' },
+      { key: 'uinput_rw', label: 'uinput', ok: Boolean(perms.uinput_rw && uinputReady) },
+      { key: 'input_devices_readable', label: 'evdev', ok: Boolean(perms.input_devices_readable) },
+      { key: 'pipewire_ok', label: 'PipeWire', ok: Boolean(perms.pipewire_ok) },
+      { key: 'bluez_ok', label: 'BlueZ', ok: Boolean(perms.bluez_ok) },
+      { key: 'niri_ok', label: 'Niri', ok: Boolean(perms.niri_ok) },
+      { key: 'wetypex_ok', label: 'WeTypeX', ok: Boolean(perms.wetypex_ok) },
     ];
     const container = $('perm-dots');
     container.innerHTML = '';
     for (const item of items) {
-      const ok = Boolean(perms[item.key]);
+      const ok = item.ok;
       const span = document.createElement('span');
       span.className = 'perm-item';
-      span.title = ok ? `${item.label} 正常` : `${item.label} 异常`;
+      if (ok) {
+        span.title = `${item.label} 正常`;
+      } else if (item.key === 'uinput_rw') {
+        span.title = 'uinput 不可用：无法读写 /dev/uinput 或虚拟键盘未就绪，请检查权限后点刷新';
+      } else {
+        span.title = notes.length ? `${item.label} 异常 · ${notes.join('；')}` : `${item.label} 异常`;
+      }
       const dot = document.createElement('span');
       dot.className = `status-dot ${ok ? 'is-online' : 'is-offline'}`;
       const txt = document.createElement('span');

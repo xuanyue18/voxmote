@@ -128,6 +128,8 @@ pub enum AtvvCommand {
     OpenMic,
     CloseMic,
     Reconnect,
+    /// Wake up idle ATVV discovery immediately without disrupting an already-connected session.
+    WakeProbe,
 }
 
 /// Control hints sent to the audio feeder pipeline for zero-clipping pre-roll & warm start.

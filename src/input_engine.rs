@@ -12,10 +12,11 @@ use tokio::sync::{Mutex, Notify};
 use tracing::{debug, info, warn};
 
 use crate::actions::execute_action;
+use crate::atvv::disconnected_state_label;
 use crate::config::{Action, ButtonBinding, VoiceMode};
 use crate::keymap::keycode_name;
 use crate::state::{
-    now_ms, ActionLogEntry, AppState, CapturedKeyEvent, LiveEvent, VoiceTriggerSignal,
+    now_ms, ActionLogEntry, AppState, AtvvCommand, CapturedKeyEvent, LiveEvent, VoiceTriggerSignal,
 };
 use crate::uinput_emitter::UinputEmitter;
 
@@ -243,6 +244,9 @@ async fn update_attached_evdev_status(
             r.evdev_name = Some(names.join(", "));
             r.evdev_grabbed = any_grabbed;
         }
+        if !r.connected {
+            r.state_label = disconnected_state_label(r.evdev_path.is_some()).into();
+        }
     }
     state.emit(LiveEvent::StatusChanged);
 }
@@ -277,6 +281,12 @@ async fn run_device_loop(
         .await
         .insert(path.clone(), (dev_name.clone(), grabbed));
     update_attached_evdev_status(&state, &attached).await;
+
+    // Wake ATVV discovery immediately if HID attached before ATVV connected (e.g. wake from sleep
+    // or Bluetooth adapter recovery) so voice channel restores without waiting for the poll timer.
+    if !state.remote.read().await.connected {
+        let _ = state.atvv_cmd_tx.try_send(AtvvCommand::WakeProbe);
+    }
 
     let mut stream = dev
         .into_event_stream()

@@ -93,6 +93,32 @@ async fn main() -> Result<()> {
     );
     let emitter = Arc::new(UinputEmitter::new());
 
+    // If /dev/uinput wasn't ready during early boot (udev ACL / module load race),
+    // lazily retry until available and notify the UI once ready (zero overhead once ready).
+    if !emitter.is_ready() {
+        let retry_emitter = emitter.clone();
+        let retry_state = state.clone();
+        let mut retry_shutdown = shutdown_rx.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = retry_shutdown.changed() => {
+                        if *retry_shutdown.borrow() {
+                            break;
+                        }
+                    }
+                    _ = tokio::time::sleep(std::time::Duration::from_secs(5)) => {
+                        if let Ok(true) = retry_emitter.ensure_ready() {
+                            let _ = retry_state.status_cache.refresh_permissions(true).await;
+                            retry_state.emit(LiveEvent::StatusChanged);
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     // Warm up permissions & WeTypeX caches once asynchronously so /api/status never forks
     {
         let warm_state = state.clone();

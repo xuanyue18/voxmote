@@ -54,6 +54,23 @@ impl UinputEmitter {
         self.device.lock().map(|g| g.is_some()).unwrap_or(false)
     }
 
+    /// Ensure the `/dev/uinput` virtual keyboard exists, lazily creating it if needed.
+    /// Returns `Ok(true)` if the virtual device was freshly created on this call, or `Ok(false)`
+    /// if it was already ready.
+    pub fn ensure_ready(&self) -> Result<bool> {
+        let mut guard = self
+            .device
+            .lock()
+            .map_err(|_| anyhow!("uinput 锁已损坏"))?;
+        if guard.is_some() {
+            return Ok(false);
+        }
+        let dev = create_virtual_keyboard()?;
+        info!("已恢复创建 /dev/uinput 虚拟键盘设备 (VoxMote Virtual Deck)");
+        *guard = Some(dev);
+        Ok(true)
+    }
+
     /// Emit a single batch of events. Note: `evdev::uinput::VirtualDevice::emit()`
     /// automatically appends `EV_SYN / SYN_REPORT`, so callers must NOT append a
     /// duplicate `SYN_REPORT`.
@@ -64,6 +81,7 @@ impl UinputEmitter {
             .map_err(|_| anyhow!("uinput 锁已损坏"))?;
         if guard.is_none() {
             *guard = Some(create_virtual_keyboard()?);
+            info!("已按需重建 /dev/uinput 虚拟键盘设备 (VoxMote Virtual Deck)");
         }
         let dev = guard.as_mut().unwrap();
         if let Err(e) = dev.emit(events) {
@@ -100,6 +118,10 @@ impl UinputEmitter {
     /// Wayland compositors (Niri) and IME grabs (`fcitx5-wetypex` `Control+Super_L`)
     /// observe each modifier state update before the next key arrives.
     pub async fn press_combo_seq(&self, codes: &[u16]) -> Result<()> {
+        if self.ensure_ready()? {
+            // Brief settle so libinput / Niri attaches the freshly created uinput device
+            tokio::time::sleep(Duration::from_millis(180)).await;
+        }
         for (idx, &c) in codes.iter().enumerate() {
             self.emit_key(c, 1)?;
             if idx + 1 < codes.len() {
@@ -130,6 +152,10 @@ impl UinputEmitter {
     pub async fn tap_codes(&self, codes: &[u16]) -> Result<()> {
         if codes.is_empty() {
             return Ok(());
+        }
+        if self.ensure_ready()? {
+            // Brief settle so libinput / Niri attaches the freshly created uinput device
+            tokio::time::sleep(Duration::from_millis(180)).await;
         }
         if codes.len() == 1 {
             self.emit_key(codes[0], 1)?;

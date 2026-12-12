@@ -3,14 +3,106 @@
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::os::unix::fs::FileTypeExt;
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tracing::{debug, info, warn};
 
 use crate::state::{AppState, LiveEvent, NiriStatus};
+
+fn is_live_unix_socket(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.file_type().is_socket() {
+        return false;
+    }
+    UnixStream::connect(path).is_ok()
+}
+
+fn current_runtime_dir() -> Option<PathBuf> {
+    if let Ok(dir) = std::env::var("XDG_RUNTIME_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
+    // Fallback to /run/user/<uid> parsed from /proc/self/status without spawning subprocesses
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    for line in status.lines() {
+        if let Some(rest) = line.strip_prefix("Uid:") {
+            if let Some(uid) = rest.split_whitespace().next() {
+                return Some(PathBuf::from(format!("/run/user/{uid}")));
+            }
+        }
+    }
+    None
+}
+
+/// Choose a live Niri IPC socket, preferring `env_sock` when connectable and otherwise scanning
+/// `runtime_dir/niri.*.sock` sorted newest-first.
+pub fn pick_niri_socket_from_candidates<F>(
+    env_sock: Option<PathBuf>,
+    runtime_dir: Option<&Path>,
+    is_live: F,
+) -> Option<PathBuf>
+where
+    F: Fn(&Path) -> bool,
+{
+    if let Some(sock) = env_sock {
+        if !sock.as_os_str().is_empty() && is_live(&sock) {
+            return Some(sock);
+        }
+    }
+
+    let dir = runtime_dir?;
+    let entries = std::fs::read_dir(dir).ok()?;
+    let mut candidates: Vec<(SystemTime, PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if !name_str.starts_with("niri.") || !name_str.ends_with(".sock") {
+            continue;
+        }
+        let path = entry.path();
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(SystemTime::UNIX_EPOCH);
+        candidates.push((mtime, path));
+    }
+
+    // Prefer newest socket first, deterministic filename tie-breaker
+    candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+
+    candidates
+        .into_iter()
+        .map(|(_, path)| path)
+        .find(|path| is_live(path))
+}
+
+/// Resolve the currently active `NIRI_SOCKET` path (survives early boot ordering & Niri restarts).
+pub fn resolve_niri_socket() -> Option<PathBuf> {
+    let env_sock = std::env::var_os("NIRI_SOCKET")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let runtime_dir = current_runtime_dir();
+    pick_niri_socket_from_candidates(env_sock, runtime_dir.as_deref(), is_live_unix_socket)
+}
+
+/// Build a `niri` CLI command with a dynamically verified `NIRI_SOCKET` environment variable.
+pub fn niri_command() -> Command {
+    let mut cmd = Command::new("niri");
+    if let Some(sock) = resolve_niri_socket() {
+        cmd.env("NIRI_SOCKET", sock);
+    }
+    cmd
+}
 
 #[derive(Debug, Clone)]
 struct WindowMeta {
@@ -19,7 +111,7 @@ struct WindowMeta {
 }
 
 async fn query_focused_window() -> Result<Option<(u64, WindowMeta)>> {
-    let out = Command::new("niri")
+    let out = niri_command()
         .args(["msg", "-j", "focused-window"])
         .output()
         .await
@@ -112,7 +204,7 @@ pub async fn run_niri_action(action_cmd: &str) -> Result<()> {
     if parts.is_empty() {
         bail!("空的 Niri 动作");
     }
-    let mut cmd = Command::new("niri");
+    let mut cmd = niri_command();
     cmd.arg("msg").arg("action");
     for p in parts {
         cmd.arg(p);
@@ -143,7 +235,7 @@ pub async fn run_niri_watcher(
             }
         }
 
-        let mut child = match Command::new("niri")
+        let mut child = match niri_command()
             .args(["msg", "-j", "event-stream"])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -260,5 +352,46 @@ pub async fn run_niri_watcher(
             _ = shutdown_rx.changed() => if *shutdown_rx.borrow() { break; },
             _ = tokio::time::sleep(Duration::from_secs(2)) => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::net::UnixListener;
+
+    #[test]
+    fn test_pick_niri_socket_prefers_live_env_then_falls_back_to_runtime_scan() {
+        let dir = tempfile::tempdir().unwrap();
+        let stale_env = dir.path().join("niri.wayland-1.100.sock");
+        let stale_disk = dir.path().join("niri.wayland-1.200.sock");
+        let live_sock = dir.path().join("niri.wayland-1.300.sock");
+        let unrelated = dir.path().join("wayland-1");
+
+        std::fs::write(&stale_disk, b"").unwrap();
+        std::fs::write(&unrelated, b"").unwrap();
+        let _listener = UnixListener::bind(&live_sock).unwrap();
+
+        // Missing or stale NIRI_SOCKET env var -> auto-discovers live niri.*.sock
+        let discovered = pick_niri_socket_from_candidates(
+            Some(stale_env),
+            Some(dir.path()),
+            is_live_unix_socket,
+        );
+        assert_eq!(discovered.as_deref(), Some(live_sock.as_path()));
+
+        let discovered_no_env =
+            pick_niri_socket_from_candidates(None, Some(dir.path()), is_live_unix_socket);
+        assert_eq!(discovered_no_env.as_deref(), Some(live_sock.as_path()));
+
+        // Live env socket is preferred when connectable
+        let env_live = dir.path().join("niri.custom.999.sock");
+        let _listener2 = UnixListener::bind(&env_live).unwrap();
+        let preferred = pick_niri_socket_from_candidates(
+            Some(env_live.clone()),
+            Some(dir.path()),
+            is_live_unix_socket,
+        );
+        assert_eq!(preferred.as_deref(), Some(env_live.as_path()));
     }
 }

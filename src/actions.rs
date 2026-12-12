@@ -9,7 +9,7 @@ use tracing::{debug, info, warn};
 
 use crate::config::{Action, MacroStep, VoiceMode};
 use crate::niri::run_niri_action;
-use crate::state::{now_ms, ActionLogEntry, AppState, VoiceTriggerSignal};
+use crate::state::{now_ms, ActionLogEntry, AppState, LiveEvent, VoiceTriggerSignal};
 use crate::uinput_emitter::UinputEmitter;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -115,8 +115,24 @@ pub async fn execute_action(
     action: &Action,
 ) -> Result<()> {
     let runner = DesktopActionRunner::new(state.clone(), emitter.clone());
-    if !dispatch_action(&runner, action).await? {
-        return Ok(());
+    match dispatch_action(&runner, action).await {
+        Ok(false) => return Ok(()),
+        Ok(true) => {}
+        Err(e) => {
+            let summary = format!("执行失败 ({}): {e}", summarize_action(action));
+            state
+                .push_action_log(ActionLogEntry {
+                    timestamp_ms: now_ms(),
+                    source: source.into(),
+                    button_id: button_id.into(),
+                    trigger: format!("{trigger}_error"),
+                    profile_id: profile_id.into(),
+                    summary,
+                })
+                .await;
+            state.emit(LiveEvent::StatusChanged);
+            return Err(e);
+        }
     }
 
     let summary = summarize_action(action);

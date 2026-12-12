@@ -1,6 +1,6 @@
 [Unit]
 Description=VoxMote — Google Voice Remote (ATVV) Virtual Mic & Niri Deck Daemon
-After=graphical-session.target pipewire-pulse.service bluetooth.target
+After=graphical-session.target dbus.socket pipewire-pulse.service bluetooth.target
 Wants=pipewire-pulse.service
 
 [Service]
