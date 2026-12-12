@@ -175,6 +175,7 @@ journalctl --user -u voxmote.service -f   # 查看实时运行日志
 ```
 
 - 配置文件：`~/.config/voxmote/config.json`
+- 示例配置备份：[examples/config.example.json](examples/config.example.json)（已清空蓝牙 MAC 脱敏，可直接复制到 `~/.config/voxmote/config.json` 恢复整套键位方案）
 - WeTypeX 麦克风自动备份：`~/.config/voxmote/backups/`
 
 ---

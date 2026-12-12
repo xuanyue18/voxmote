@@ -1,0 +1,551 @@
+{
+  "version": 1,
+  "server": {
+    "bind": "127.0.0.1",
+    "port": 18920
+  },
+  "device": {
+    "bluetooth_mac": "",
+    "evdev_name_match": "",
+    "exclusive_grab": true,
+    "long_press_ms": 450,
+    "keycode_overrides": {
+      "115": "vol_up"
+    }
+  },
+  "voice": {
+    "mode": "hold",
+    "hold_shortcut": "",
+    "toggle_shortcut": "",
+    "trigger_wetypex_on_atvv_audio": true,
+    "audio_gain": 2.2,
+    "audio_filter": true
+  },
+  "profiles": [
+    {
+      "id": "default",
+      "name": "全局默认",
+      "description": "未匹配特定应用时生效的全局遥控器方案",
+      "is_default": true,
+      "app_id_patterns": [],
+      "bindings": {
+        "dpad_right": {
+          "label": "右",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Right"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "End"
+          }
+        },
+        "dpad_down": {
+          "label": "下",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Down"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PageDown"
+          }
+        },
+        "mute": {
+          "label": "静音 / 播放暂停",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Mute"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PlayPause"
+          }
+        },
+        "dpad_left": {
+          "label": "左",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Left"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Home"
+          }
+        },
+        "dpad_up": {
+          "label": "上",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Up"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PageUp"
+          }
+        },
+        "vol_up": {
+          "label": "音量 +",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeUp"
+          },
+          "long_press": null
+        },
+        "dpad_center": {
+          "label": "确认",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Enter"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Space"
+          }
+        },
+        "voice": {
+          "label": "语音输入",
+          "short_press": {
+            "type": "voice_input",
+            "mode": null
+          },
+          "long_press": {
+            "type": "voice_input",
+            "mode": "toggle"
+          }
+        },
+        "youtube": {
+          "label": "复制 / 粘贴",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+C"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+V"
+          }
+        },
+        "back": {
+          "label": "返回 / Esc",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Esc"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Backspace"
+          }
+        },
+        "vol_down": {
+          "label": "音量 -",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeDown"
+          },
+          "long_press": null
+        },
+        "netflix": {
+          "label": "撤销 / 重做",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Z"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Shift+Z"
+          }
+        },
+        "power": {
+          "label": "工作区切换 / 关闭窗口",
+          "short_press": {
+            "type": "niri",
+            "command": "focus-workspace-down"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "close-window"
+          }
+        },
+        "home": {
+          "label": "Niri 总览",
+          "short_press": {
+            "type": "niri",
+            "command": "toggle-overview"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Super"
+          }
+        },
+        "input": {
+          "label": "切换窗口列",
+          "short_press": {
+            "type": "niri",
+            "command": "focus-column-right"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "focus-column-left"
+          }
+        }
+      }
+    },
+    {
+      "id": "terminal-ai",
+      "name": "终端与 AI 编程",
+      "description": "适配终端与 IDE / AI 助手窗口：回车发送、Esc 中断、Ctrl+C、粘贴、语音输入",
+      "is_default": false,
+      "app_id_patterns": [
+        "kitty",
+        "foot",
+        "alacritty",
+        "wezterm",
+        "ghostty",
+        "^code",
+        "cursor",
+        "orca",
+        "zed",
+        "konsole",
+        "gnome-terminal"
+      ],
+      "bindings": {
+        "vol_up": {
+          "label": "音量 +",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeUp"
+          },
+          "long_press": null
+        },
+        "dpad_left": {
+          "label": "左移 / 切左窗格",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Left"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "focus-column-left"
+          }
+        },
+        "dpad_up": {
+          "label": "上一条命令",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Up"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PageUp"
+          }
+        },
+        "mute": {
+          "label": "静音",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Mute"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PlayPause"
+          }
+        },
+        "power": {
+          "label": "EOF (Ctrl+D)",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+D"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+C"
+          }
+        },
+        "voice": {
+          "label": "语音输入",
+          "short_press": {
+            "type": "voice_input",
+            "mode": null
+          },
+          "long_press": {
+            "type": "voice_input",
+            "mode": "toggle"
+          }
+        },
+        "youtube": {
+          "label": "终端粘贴 / 复制",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Shift+V"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Shift+C"
+          }
+        },
+        "vol_down": {
+          "label": "音量 -",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeDown"
+          },
+          "long_press": null
+        },
+        "input": {
+          "label": "Tab 补全 / 切换",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Tab"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Shift+Tab"
+          }
+        },
+        "dpad_down": {
+          "label": "下一条命令",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Down"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "PageDown"
+          }
+        },
+        "home": {
+          "label": "Ctrl+C 终止",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+C"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "toggle-overview"
+          }
+        },
+        "dpad_center": {
+          "label": "回车发送",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Enter"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Shift+Enter"
+          }
+        },
+        "dpad_right": {
+          "label": "右移 / 切右窗格",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Right"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "focus-column-right"
+          }
+        },
+        "back": {
+          "label": "Esc 中断",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Backspace"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+A"
+          }
+        },
+        "netflix": {
+          "label": "清屏 / 撤销",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+L"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "browser",
+      "name": "浏览器",
+      "description": "适配主流浏览器：切标签、刷新、前进后退、滚屏、语音输入",
+      "is_default": false,
+      "app_id_patterns": [
+        "firefox",
+        "chromium",
+        "google-chrome",
+        "chrome",
+        "brave",
+        "vivaldi",
+        "zen",
+        "edge",
+        "librewolf"
+      ],
+      "bindings": {
+        "input": {
+          "label": "关闭标签",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+W"
+          },
+          "long_press": {
+            "type": "voice_input",
+            "mode": "toggle"
+          }
+        },
+        "vol_down": {
+          "label": "音量 -",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeDown"
+          },
+          "long_press": null
+        },
+        "back": {
+          "label": "后退 / Esc",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Backspace"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+W"
+          }
+        },
+        "vol_up": {
+          "label": "音量 +",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "VolumeUp"
+          },
+          "long_press": null
+        },
+        "dpad_left": {
+          "label": "后退",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Left"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Alt+Left"
+          }
+        },
+        "dpad_right": {
+          "label": "前进",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Right"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Alt+Right"
+          }
+        },
+        "mute": {
+          "label": "静音 / 暂停",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Mute"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Space"
+          }
+        },
+        "voice": {
+          "label": "语音输入",
+          "short_press": {
+            "type": "voice_input",
+            "mode": null
+          },
+          "long_press": {
+            "type": "voice_input",
+            "mode": "toggle"
+          }
+        },
+        "dpad_up": {
+          "label": "向上滚屏",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Up"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Home"
+          }
+        },
+        "netflix": {
+          "label": "下一标签",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+Tab"
+          },
+          "long_press": {
+            "type": "shell",
+            "command": "xdg-open https://www.bilibili.com"
+          }
+        },
+        "power": {
+          "label": "地址栏",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+l"
+          },
+          "long_press": {
+            "type": "niri",
+            "command": "toggle-overview"
+          }
+        },
+        "dpad_center": {
+          "label": "确认 / 空格",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Space"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "F"
+          }
+        },
+        "home": {
+          "label": "刷新页面",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+R"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "Ctrl+L"
+          }
+        },
+        "youtube": {
+          "label": "上一标签",
+          "short_press": {
+            "type": "none"
+          },
+          "long_press": {
+            "type": "shell",
+            "command": "xdg-open https://www.douyin.com"
+          }
+        },
+        "dpad_down": {
+          "label": "向下滚屏",
+          "short_press": {
+            "type": "shortcut",
+            "keys": "Down"
+          },
+          "long_press": {
+            "type": "shortcut",
+            "keys": "End"
+          }
+        }
+      }
+    }
+  ]
+}
